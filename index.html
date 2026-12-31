@@ -27,6 +27,7 @@
       justify-content: space-between;
       align-items: center;
       padding: 14px 4px;
+      gap: 8px;
     }
     .brand {
       display: flex;
@@ -36,6 +37,7 @@
       font-weight: 500;
       letter-spacing: 0.3px;
       color: rgba(255,255,255,0.9);
+      white-space: nowrap;
     }
     .brand-icon {
       width: 22px;
@@ -48,14 +50,23 @@
       justify-content: center;
       font-size: 13px;
     }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
     .status-pill {
       font-size: 12px;
-      color: rgba(255,255,255,0.65);
-      background: rgba(255,255,255,0.08);
-      padding: 5px 10px;
+      color: #fff;
+      background: rgba(255,255,255,0.14);
+      border: 1px solid rgba(255,255,255,0.2);
+      padding: 7px 12px;
       border-radius: 20px;
       cursor: pointer;
+      white-space: nowrap;
+      user-select: none;
     }
+    .status-pill:active { background: rgba(255,255,255,0.28); }
     .stage-wrap {
       width: 100%;
       max-width: 900px;
@@ -109,7 +120,6 @@
       align-items: center;
       justify-content: center;
       gap: 6px;
-      transition: transform 0.1s, background 0.2s;
     }
     button:active, .file-btn:active { transform: scale(0.97); }
     .btn-primary {
@@ -129,7 +139,7 @@
     .tip {
       text-align: center;
       font-size: 12px;
-      color: rgba(255,255,255,0.45);
+      color: rgba(255,255,255,0.5);
       line-height: 1.5;
     }
   </style>
@@ -139,9 +149,12 @@
   <header>
     <div class="brand">
       <div class="brand-icon">⛅</div>
-      <span>Bright Weather 1:1</span>
+      <span>Bright Weather</span>
     </div>
-    <div class="status-pill" id="locStatus" onclick="initWeather()">📍 Locating...</div>
+    <div class="header-actions">
+      <button type="button" class="status-pill" id="gpsBtn" onclick="locateByGPS()">📍 GPS</button>
+      <button type="button" class="status-pill" id="cityBtn" onclick="promptCity()">✏️ Bengbu · 21°</button>
+    </div>
   </header>
 
   <div class="stage-wrap">
@@ -153,8 +166,8 @@
 
   <div class="controls">
     <div class="btn-row" id="cameraControls">
-      <button onclick="startCamera()">📷 Live Cam</button>
-      <button class="btn-primary" onclick="capturePhoto()">⚪ Snap Photo</button>
+      <button type="button" onclick="startCamera()">📷 Live Cam</button>
+      <button type="button" class="btn-primary" onclick="capturePhoto()">⚪ Snap Photo</button>
       <label class="file-btn">
         🖼️ Pick Photo
         <input type="file" id="fileInput" accept="image/*" onchange="handleFileUpload(event)" />
@@ -162,12 +175,12 @@
     </div>
 
     <div class="btn-row" id="resultControls" style="display:none;">
-      <button onclick="resetToCamera()">↩️ Retake / New</button>
-      <button class="btn-accent" onclick="saveImage()">⬇️ Save Image</button>
+      <button type="button" onclick="resetToCamera()">↩️ Retake / New</button>
+      <button type="button" class="btn-accent" onclick="saveImage()">⬇️ Save Image</button>
     </div>
 
     <div class="tip" id="tipText">
-      Tip: Rotate iPhone horizontally for 16:9 framing, or tap "Pick Photo" to stamp existing shots.
+      Tap "📍 GPS" to locate, or tap "✏️ Bengbu" to type any English city name.
     </div>
   </div>
 
@@ -211,97 +224,82 @@
     return `${m} ${d}, ${y} ${hours}:${mins} ${ampm}`;
   }
 
-  async function initWeather() {
-    const pill = document.getElementById("locStatus");
-    pill.textContent = "📍 Updating...";
-    if (!navigator.geolocation) {
-      pill.textContent = "📍 Default: Bengbu";
-      return;
-    }
-    navigator.geolocation.getCurrentPosition(async (pos) => {
-      const { latitude, longitude } = pos.coords;
-      try {
-        const geoRes = await fetch(`https://bigdatacloud.net{latitude}&longitude=${longitude}&localityLanguage=en`);
-        const geoData = await geoRes.json();
-        const cityEn = geoData.city || geoData.locality || geoData.principalSubdivision || "Unknown City";
+  async function fetchForecastByCoords(latitude, longitude, customCityName = null) {
+    const cityBtn = document.getElementById("cityBtn");
+    const gpsBtn = document.getElementById("gpsBtn");
+    cityBtn.textContent = "⏳ Loading...";
 
-        const wRes = await fetch(`https://open-meteo.com{latitude}&longitude=${longitude}&current=temperature_2m,is_day,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=6`);
-        const wData = await wRes.json();
-
-        const daysShort = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-        const dailyList = wData.daily.time.map((tStr, idx) => {
-          const dt = new Date(tStr + "T12:00:00");
-          return {
-            day: daysShort[dt.getDay()],
-            code: wData.daily.weather_code[idx],
-            min: Math.round(wData.daily.temperature_2m_min[idx]),
-            max: Math.round(wData.daily.temperature_2m_max[idx])
-          };
-        });
-
-        weatherState = {
-          city: cityEn,
-          temp: Math.round(wData.current.temperature_2m),
-          wind: Math.round(wData.current.wind_speed_10m),
-          code: wData.current.weather_code,
-          isDay: wData.current.is_day,
-          daily: dailyList
-        };
-        pill.textContent = `📍 ${cityEn} · ${weatherState.temp}°C`;
-        if (activeImageSource) renderComposite(activeImageSource);
-      } catch (e) {
-        pill.textContent = `📍 ${weatherState.city} (Offline)`;
-      }
-    }, () => {
-      pill.textContent = `📍 ${weatherState.city} (No GPS)`;
-    }, { timeout: 8000 });
-  }
-
-  async function startCamera() {
     try {
-      if (mediaStream) mediaStream.getTracks().forEach(t => t.stop());
-      mediaStream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: "environment", width: { ideal: 1920 }, height: { ideal: 1080 } },
-        audio: false
+      let cityEn = customCityName;
+      if (!cityEn) {
+        try {
+          const geoRes = await fetch(`https://openstreetmap.org{latitude}&lon=${longitude}&accept-language=en`);
+          const geoData = await geoRes.json();
+          const addr = geoData.address || {};
+          cityEn = addr.city || addr.town || addr.county || addr.state || "Local";
+        } catch (err) {
+          cityEn = "Local";
+        }
+      }
+
+      const wRes = await fetch(`https://open-meteo.com{latitude}&longitude=${longitude}&current=temperature_2m,is_day,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=6`);
+      const wData = await wRes.json();
+
+      const daysShort = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+      const dailyList = wData.daily.time.map((tStr, idx) => {
+        const dt = new Date(tStr + "T12:00:00");
+        return {
+          day: daysShort[dt.getDay()],
+          code: wData.daily.weather_code[idx],
+          min: Math.round(wData.daily.temperature_2m_min[idx]),
+          max: Math.round(wData.daily.temperature_2m_max[idx])
+        };
       });
-      const video = document.getElementById("video");
-      video.srcObject = mediaStream;
-      video.style.display = "block";
-      document.getElementById("previewCanvas").style.display = "none";
-      document.getElementById("cameraControls").style.display = "flex";
-      document.getElementById("resultControls").style.display = "none";
-    } catch (err) {
-      alert("Camera permission denied or unavailable. You can still use 'Pick Photo' to stamp photos from your album.");
+
+      weatherState = {
+        city: cityEn,
+        temp: Math.round(wData.current.temperature_2m),
+        wind: Math.round(wData.current.wind_speed_10m),
+        code: wData.current.weather_code,
+        isDay: wData.current.is_day,
+        daily: dailyList
+      };
+
+      gpsBtn.textContent = "📍 GPS";
+      cityBtn.textContent = `✏️ ${cityEn} · ${weatherState.temp}°`;
+      if (activeImageSource) renderComposite(activeImageSource);
+    } catch (e) {
+      gpsBtn.textContent = "📍 GPS";
+      cityBtn.textContent = `✏️ ${weatherState.city} (Retry)`;
+      alert("Network error fetching weather. Please check connection or tap city badge to retry.");
     }
   }
 
-  function capturePhoto() {
-    const video = document.getElementById("video");
-    if (!video.videoWidth) {
-      alert("Please tap 'Live Cam' first or use 'Pick Photo'.");
+  function locateByGPS() {
+    const gpsBtn = document.getElementById("gpsBtn");
+    if (!navigator.geolocation) {
+      alert("GPS not supported. Tap the city badge to enter city manually.");
       return;
     }
-    const tempCanvas = document.createElement("canvas");
-    tempCanvas.width = video.videoWidth;
-    tempCanvas.height = video.videoHeight;
-    tempCanvas.getContext("2d").drawImage(video, 0, 0);
-    const img = new Image();
-    img.onload = () => {
-      activeImageSource = img;
-      renderComposite(img);
-    };
-    img.src = tempCanvas.toDataURL("image/jpeg", 0.95);
+    gpsBtn.textContent = "⏳ GPS...";
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        fetchForecastByCoords(pos.coords.latitude, pos.coords.longitude);
+      },
+      (err) => {
+        gpsBtn.textContent = "📍 GPS";
+        alert("Location failed (" + err.message + "). Please check iPhone Settings > Privacy & Security > Location Services > Safari Websites, or tap the city button to type city name.");
+      },
+      { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 }
+    );
   }
 
-  function handleFileUpload(e) {
-    const file = e.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      const img = new Image();
-      img.onload = () => {
-        activeImageSource = img;
-        renderComposite(img);
-      };
-      img.src = ev.target.result;
-    };
+  async function promptCity() {
+    const input = prompt("Enter English city name (e.g. Dongxing, Hong Kong, Tokyo):", weatherState.city);
+    if (!input || !input.trim()) return;
+    const query = input.trim();
+    const cityBtn = document.getElementById("cityBtn");
+    cityBtn.textContent = "⏳ Searching...";
+
+    try {
+      const searchRes = await fetch(`https://open-meteo.com{encodeURIComponent(query)}&count=1&language=en&format=json`);
