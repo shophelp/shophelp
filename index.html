@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Bright Weather" />
+  <title>Bright Weather Cam</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      background: #0d0f12;
+      color: #fff;
+      font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "Segoe UI", Roboto, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: env(safe-area-inset-top) 16px env(safe-area-inset-bottom) 16px;
+    }
+    header {
+      width: 100%;
+      max-width: 900px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 4px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 15px;
+      font-weight: 500;
+      letter-spacing: 0.3px;
+      color: rgba(255,255,255,0.9);
+    }
+    .brand-icon {
+      width: 22px;
+      height: 22px;
+      border-radius: 5px;
+      background: linear-gradient(135deg, #2b3544, #1a222d);
+      border: 1px solid rgba(255,255,255,0.15);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+    }
+    .status-pill {
+      font-size: 12px;
+      color: rgba(255,255,255,0.65);
+      background: rgba(255,255,255,0.08);
+      padding: 5px 10px;
+      border-radius: 20px;
+      cursor: pointer;
+    }
+    .stage-wrap {
+      width: 100%;
+      max-width: 900px;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 8px 0;
+    }
+    .canvas-container {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #181c22;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.6);
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+    video, canvas {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    #previewCanvas { display: none; }
+    .controls {
+      width: 100%;
+      max-width: 900px;
+      padding: 14px 0 22px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    button, .file-btn {
+      background: rgba(255,255,255,0.12);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.15);
+      padding: 12px 18px;
+      border-radius: 28px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.1s, background 0.2s;
+    }
+    button:active, .file-btn:active { transform: scale(0.97); }
+    .btn-primary {
+      background: #ffffff;
+      color: #111;
+      font-weight: 600;
+      border: none;
+      padding: 12px 26px;
+    }
+    .btn-accent {
+      background: #2e7cf6;
+      border: none;
+      color: #fff;
+      font-weight: 600;
+    }
+    input[type="file"] { display: none; }
+    .tip {
+      text-align: center;
+      font-size: 12px;
+      color: rgba(255,255,255,0.45);
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <div class="brand-icon">⛅</div>
+      <span>Bright Weather 1:1</span>
+    </div>
+    <div class="status-pill" id="locStatus" onclick="initWeather()">📍 Locating...</div>
+  </header>
+
+  <div class="stage-wrap">
+    <div class="canvas-container" id="stageBox">
+      <video id="video" autoplay playsinline muted></video>
+      <canvas id="previewCanvas"></canvas>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div class="btn-row" id="cameraControls">
+      <button onclick="startCamera()">📷 Live Cam</button>
+      <button class="btn-primary" onclick="capturePhoto()">⚪ Snap Photo</button>
+      <label class="file-btn">
+        🖼️ Pick Photo
+        <input type="file" id="fileInput" accept="image/*" onchange="handleFileUpload(event)" />
+      </label>
+    </div>
+
+    <div class="btn-row" id="resultControls" style="display:none;">
+      <button onclick="resetToCamera()">↩️ Retake / New</button>
+      <button class="btn-accent" onclick="saveImage()">⬇️ Save Image</button>
+    </div>
+
+    <div class="tip" id="tipText">
+      Tip: Rotate iPhone horizontally for 16:9 framing, or tap "Pick Photo" to stamp existing shots.
+    </div>
+  </div>
+
+<script>
+  let weatherState = {
+    city: "Bengbu",
+    temp: 21,
+    wind: 11,
+    code: 2,
+    isDay: 0,
+    daily: [
+      { day: "Wed", code: 1, min: 14, max: 24 },
+      { day: "Thu", code: 1, min: 17, max: 25 },
+      { day: "Fri", code: 2, min: 16, max: 25 },
+      { day: "Sat", code: 0, min: 14, max: 27 },
+      { day: "Sun", code: 0, min: 13, max: 25 },
+      { day: "Mon", code: 0, min: 13, max: 24 }
+    ]
+  };
+
+  let mediaStream = null;
+  let activeImageSource = null;
+
+  const WMO_TEXT = {
+    0: "Clear Sky", 1: "Mainly Clear", 2: "Partly Cloudy", 3: "Overcast",
+    45: "Foggy", 48: "Rime Fog", 51: "Light Drizzle", 53: "Drizzle",
+    55: "Dense Drizzle", 61: "Light Rain", 63: "Rain", 65: "Heavy Rain",
+    71: "Light Snow", 73: "Snow", 75: "Heavy Snow", 80: "Rain Showers",
+    81: "Showers", 82: "Heavy Showers", 95: "Thunderstorm"
+  };
+
+  function getEnglishTimestamp(dateObj = new Date()) {
+    const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    const m = months[dateObj.getMonth()];
+    const d = dateObj.getDate();
+    const y = dateObj.getFullYear();
+    let hours = dateObj.getHours();
+    const mins = String(dateObj.getMinutes()).padStart(2, "0");
+    const ampm = hours >= 12 ? "PM" : "AM";
+    hours = hours % 12 || 12;
+    return `${m} ${d}, ${y} ${hours}:${mins} ${ampm}`;
+  }
+
+  async function initWeather() {
+    const pill = document.getElementById("locStatus");
+    pill.textContent = "📍 Updating...";
+    if (!navigator.geolocation) {
+      pill.textContent = "📍 Default: Bengbu";
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(async (pos) => {
+      const { latitude, longitude } = pos.coords;
+      try {
+        const geoRes = await fetch(`https://bigdatacloud.net{latitude}&longitude=${longitude}&localityLanguage=en`);
+        const geoData = await geoRes.json();
+        const cityEn = geoData.city || geoData.locality || geoData.principalSubdivision || "Unknown City";
+
+        const wRes = await fetch(`https://open-meteo.com{latitude}&longitude=${longitude}&current=temperature_2m,is_day,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=6`);
+        const wData = await wRes.json();
+
+        const daysShort = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+        const dailyList = wData.daily.time.map((tStr, idx) => {
+          const dt = new Date(tStr + "T12:00:00");
+          return {
+            day: daysShort[dt.getDay()],
+            code: wData.daily.weather_code[idx],
+            min: Math.round(wData.daily.temperature_2m_min[idx]),
+            max: Math.round(wData.daily.temperature_2m_max[idx])
+          };
+        });
+
+        weatherState = {
+          city: cityEn,
+          temp: Math.round(wData.current.temperature_2m),
+          wind: Math.round(wData.current.wind_speed_10m),
+          code: wData.current.weather_code,
+          isDay: wData.current.is_day,
+          daily: dailyList
+        };
+        pill.textContent = `📍 ${cityEn} · ${weatherState.temp}°C`;
+        if (activeImageSource) renderComposite(activeImageSource);
+      } catch (e) {
+        pill.textContent = `📍 ${weatherState.city} (Offline)`;
+      }
+    }, () => {
+      pill.textContent = `📍 ${weatherState.city} (No GPS)`;
+    }, { timeout: 8000 });
+  }
+
+  async function startCamera() {
+    try {
+      if (mediaStream) mediaStream.getTracks().forEach(t => t.stop());
+      mediaStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: "environment", width: { ideal: 1920 }, height: { ideal: 1080 } },
+        audio: false
+      });
+      const video = document.getElementById("video");
+      video.srcObject = mediaStream;
+      video.style.display = "block";
+      document.getElementById("previewCanvas").style.display = "none";
+      document.getElementById("cameraControls").style.display = "flex";
+      document.getElementById("resultControls").style.display = "none";
+    } catch (err) {
+      alert("Camera permission denied or unavailable. You can still use 'Pick Photo' to stamp photos from your album.");
+    }
+  }
+
+  function capturePhoto() {
+    const video = document.getElementById("video");
+    if (!video.videoWidth) {
+      alert("Please tap 'Live Cam' first or use 'Pick Photo'.");
+      return;
+    }
+    const tempCanvas = document.createElement("canvas");
+    tempCanvas.width = video.videoWidth;
+    tempCanvas.height = video.videoHeight;
+    tempCanvas.getContext("2d").drawImage(video, 0, 0);
+    const img = new Image();
+    img.onload = () => {
+      activeImageSource = img;
+      renderComposite(img);
+    };
+    img.src = tempCanvas.toDataURL("image/jpeg", 0.95);
+  }
+
+  function handleFileUpload(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const img = new Image();
+      img.onload = () => {
+        activeImageSource = img;
+        renderComposite(img);
+      };
+      img.src = ev.target.result;
+    };
