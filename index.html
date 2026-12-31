@@ -238,9 +238,19 @@ function drawAll(img){
 }
 
 function saveImg(){
-  const c=document.getElementById("cvs"),a=document.createElement("a");
-  a.download="BrightWeather_"+st.city+"_"+Date.now()+".jpg";a.href=c.toDataURL("image/jpeg",0.95);a.click();
+  const c=document.getElementById("cvs");
+  c.toBlob(async blob=>{
+    const fname="BrightWeather_"+st.city+"_"+Date.now()+".jpg";
+    const file=new File([blob],fname,{type:"image/jpeg"});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      try{await navigator.share({files:[file],title:"Bright Weather"});return;}catch(e){if(e.name==="AbortError")return;}
+    }
+    const url=URL.createObjectURL(blob);
+    const w=window.open(url,"_blank");
+    if(!w){const a=document.createElement("a");a.download=fname;a.href=url;a.click();}
+  },"image/jpeg",0.95);
 }
+
 </script>
 </body>
 </html>
