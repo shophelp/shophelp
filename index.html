@@ -1,305 +1,231 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Bright Weather" />
-  <title>Bright Weather Cam</title>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-    body {
-      background: #0d0f12;
-      color: #fff;
-      font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "Segoe UI", Roboto, sans-serif;
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: space-between;
-      padding: env(safe-area-inset-top) 16px env(safe-area-inset-bottom) 16px;
-    }
-    header {
-      width: 100%;
-      max-width: 900px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 14px 4px;
-      gap: 8px;
-    }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 15px;
-      font-weight: 500;
-      letter-spacing: 0.3px;
-      color: rgba(255,255,255,0.9);
-      white-space: nowrap;
-    }
-    .brand-icon {
-      width: 22px;
-      height: 22px;
-      border-radius: 5px;
-      background: linear-gradient(135deg, #2b3544, #1a222d);
-      border: 1px solid rgba(255,255,255,0.15);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 13px;
-    }
-    .header-actions {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .status-pill {
-      font-size: 12px;
-      color: #fff;
-      background: rgba(255,255,255,0.14);
-      border: 1px solid rgba(255,255,255,0.2);
-      padding: 7px 12px;
-      border-radius: 20px;
-      cursor: pointer;
-      white-space: nowrap;
-      user-select: none;
-    }
-    .status-pill:active { background: rgba(255,255,255,0.28); }
-    .stage-wrap {
-      width: 100%;
-      max-width: 900px;
-      flex: 1;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      margin: 8px 0;
-    }
-    .canvas-container {
-      position: relative;
-      width: 100%;
-      aspect-ratio: 16 / 9;
-      background: #181c22;
-      border-radius: 12px;
-      overflow: hidden;
-      box-shadow: 0 12px 32px rgba(0,0,0,0.6);
-      border: 1px solid rgba(255,255,255,0.08);
-    }
-    video, canvas {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-    }
-    #previewCanvas { display: none; }
-    .controls {
-      width: 100%;
-      max-width: 900px;
-      padding: 14px 0 22px 0;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-    .btn-row {
-      display: flex;
-      gap: 10px;
-      justify-content: center;
-      flex-wrap: wrap;
-    }
-    button, .file-btn {
-      background: rgba(255,255,255,0.12);
-      color: #fff;
-      border: 1px solid rgba(255,255,255,0.15);
-      padding: 12px 18px;
-      border-radius: 28px;
-      font-size: 14px;
-      font-weight: 500;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-    }
-    button:active, .file-btn:active { transform: scale(0.97); }
-    .btn-primary {
-      background: #ffffff;
-      color: #111;
-      font-weight: 600;
-      border: none;
-      padding: 12px 26px;
-    }
-    .btn-accent {
-      background: #2e7cf6;
-      border: none;
-      color: #fff;
-      font-weight: 600;
-    }
-    input[type="file"] { display: none; }
-    .tip {
-      text-align: center;
-      font-size: 12px;
-      color: rgba(255,255,255,0.5);
-      line-height: 1.5;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Bright Weather">
+<title>Bright Weather</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:#0d0f12;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:env(safe-area-inset-top) 16px env(safe-area-inset-bottom) 16px}
+header{width:100%;max-width:900px;display:flex;justify-content:space-between;align-items:center;padding:14px 4px;gap:8px}
+.brand{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:500;color:rgba(255,255,255,.9);white-space:nowrap}
+.brand-icon{width:22px;height:22px;border-radius:5px;background:#1e2631;border:1px solid rgba(255,255,255,.15);display:flex;align-items:center;justify-content:center;font-size:13px}
+.header-actions{display:flex;align-items:center;gap:6px}
+.pill{font-size:12px;color:#fff;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.22);padding:7px 12px;border-radius:20px;cursor:pointer;white-space:nowrap}
+.pill:active{background:rgba(255,255,255,.3)}
+.stage-wrap{width:100%;max-width:900px;flex:1;display:flex;align-items:center;justify-content:center;margin:8px 0}
+.box{position:relative;width:100%;aspect-ratio:16/9;background:#181c22;border-radius:12px;overflow:hidden;box-shadow:0 12px 32px rgba(0,0,0,.6);border:1px solid rgba(255,255,255,.08)}
+video,canvas{width:100%;height:100%;object-fit:cover;display:block}
+#cvs{display:none}
+.controls{width:100%;max-width:900px;padding:14px 0 22px;display:flex;flex-direction:column;gap:12px}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+button,.fbtn{background:rgba(255,255,255,.13);color:#fff;border:1px solid rgba(255,255,255,.18);padding:12px 18px;border-radius:28px;font-size:14px;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+button:active,.fbtn:active{transform:scale(.97)}
+.primary{background:#fff;color:#111;font-weight:600;border:none;padding:12px 26px}
+.accent{background:#2e7cf6;border:none;color:#fff;font-weight:600}
+input[type=file]{display:none}
+.tip{text-align:center;font-size:12px;color:rgba(255,255,255,.5);line-height:1.5}
+</style>
 </head>
 <body>
-
-  <header>
-    <div class="brand">
-      <div class="brand-icon">⛅</div>
-      <span>Bright Weather</span>
-    </div>
-    <div class="header-actions">
-      <button type="button" class="status-pill" id="gpsBtn" onclick="locateByGPS()">📍 GPS</button>
-      <button type="button" class="status-pill" id="cityBtn" onclick="promptCity()">✏️ Bengbu · 21°</button>
-    </div>
-  </header>
-
-  <div class="stage-wrap">
-    <div class="canvas-container" id="stageBox">
-      <video id="video" autoplay playsinline muted></video>
-      <canvas id="previewCanvas"></canvas>
-    </div>
+<header>
+  <div class="brand"><div class="brand-icon">⛅</div><span>Bright Weather</span></div>
+  <div class="header-actions">
+    <button type="button" class="pill" id="gpsBtn" onclick="locateGPS()">📍 GPS</button>
+    <button type="button" class="pill" id="cityBtn" onclick="askCity()">✏️ Bengbu · 21°</button>
   </div>
-
-  <div class="controls">
-    <div class="btn-row" id="cameraControls">
-      <button type="button" onclick="startCamera()">📷 Live Cam</button>
-      <button type="button" class="btn-primary" onclick="capturePhoto()">⚪ Snap Photo</button>
-      <label class="file-btn">
-        🖼️ Pick Photo
-        <input type="file" id="fileInput" accept="image/*" onchange="handleFileUpload(event)" />
-      </label>
-    </div>
-
-    <div class="btn-row" id="resultControls" style="display:none;">
-      <button type="button" onclick="resetToCamera()">↩️ Retake / New</button>
-      <button type="button" class="btn-accent" onclick="saveImage()">⬇️ Save Image</button>
-    </div>
-
-    <div class="tip" id="tipText">
-      Tap "📍 GPS" to locate, or tap "✏️ Bengbu" to type any English city name.
-    </div>
+</header>
+<div class="stage-wrap">
+  <div class="box">
+    <video id="vid" autoplay playsinline muted></video>
+    <canvas id="cvs"></canvas>
   </div>
-
+</div>
+<div class="controls">
+  <div class="row" id="camRow">
+    <button type="button" onclick="openCam()">📷 Live Cam</button>
+    <button type="button" class="primary" onclick="snap()">⚪ Snap Photo</button>
+    <label class="fbtn">🖼️ Pick Photo<input type="file" accept="image/*" onchange="pickFile(event)"></label>
+  </div>
+  <div class="row" id="resRow" style="display:none">
+    <button type="button" onclick="resetCam()">↩️ Retake / New</button>
+    <button type="button" class="accent" onclick="saveImg()">⬇️ Save Image</button>
+  </div>
+  <div class="tip">Tap "📍 GPS" to locate, or tap "✏️ Bengbu" to enter any English city.</div>
+</div>
 <script>
-  let weatherState = {
-    city: "Bengbu",
-    temp: 21,
-    wind: 11,
-    code: 2,
-    isDay: 0,
-    daily: [
-      { day: "Wed", code: 1, min: 14, max: 24 },
-      { day: "Thu", code: 1, min: 17, max: 25 },
-      { day: "Fri", code: 2, min: 16, max: 25 },
-      { day: "Sat", code: 0, min: 14, max: 27 },
-      { day: "Sun", code: 0, min: 13, max: 25 },
-      { day: "Mon", code: 0, min: 13, max: 24 }
-    ]
-  };
+let st={city:"Bengbu",temp:21,wind:11,code:2,isDay:0,daily:[{day:"Wed",code:1,min:14,max:24},{day:"Thu",code:1,min:17,max:25},{day:"Fri",code:2,min:16,max:25},{day:"Sat",code:0,min:14,max:27},{day:"Sun",code:0,min:13,max:25},{day:"Mon",code:0,min:13,max:24}]};
+let stream=null,curImg=null;
+const WTEXT={0:"Clear Sky",1:"Mainly Clear",2:"Partly Cloudy",3:"Overcast",45:"Foggy",48:"Rime Fog",51:"Light Drizzle",53:"Drizzle",55:"Dense Drizzle",61:"Light Rain",63:"Rain",65:"Heavy Rain",71:"Light Snow",73:"Snow",75:"Heavy Snow",80:"Rain Showers",81:"Showers",82:"Heavy Showers",95:"Thunderstorm"};
 
-  let mediaStream = null;
-  let activeImageSource = null;
+function enTime(){
+  const d=new Date(),ms=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  let h=d.getHours(),ap=h>=12?"PM":"AM";h=h%12||12;
+  return ms[d.getMonth()]+" "+d.getDate()+", "+d.getFullYear()+" "+h+":"+String(d.getMinutes()).padStart(2,"0")+" "+ap;
+}
 
-  const WMO_TEXT = {
-    0: "Clear Sky", 1: "Mainly Clear", 2: "Partly Cloudy", 3: "Overcast",
-    45: "Foggy", 48: "Rime Fog", 51: "Light Drizzle", 53: "Drizzle",
-    55: "Dense Drizzle", 61: "Light Rain", 63: "Rain", 65: "Heavy Rain",
-    71: "Light Snow", 73: "Snow", 75: "Heavy Snow", 80: "Rain Showers",
-    81: "Showers", 82: "Heavy Showers", 95: "Thunderstorm"
-  };
-
-  function getEnglishTimestamp(dateObj = new Date()) {
-    const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-    const m = months[dateObj.getMonth()];
-    const d = dateObj.getDate();
-    const y = dateObj.getFullYear();
-    let hours = dateObj.getHours();
-    const mins = String(dateObj.getMinutes()).padStart(2, "0");
-    const ampm = hours >= 12 ? "PM" : "AM";
-    hours = hours % 12 || 12;
-    return `${m} ${d}, ${y} ${hours}:${mins} ${ampm}`;
-  }
-
-  async function fetchForecastByCoords(latitude, longitude, customCityName = null) {
-    const cityBtn = document.getElementById("cityBtn");
-    const gpsBtn = document.getElementById("gpsBtn");
-    cityBtn.textContent = "⏳ Loading...";
-
-    try {
-      let cityEn = customCityName;
-      if (!cityEn) {
-        try {
-          const geoRes = await fetch(`https://openstreetmap.org{latitude}&lon=${longitude}&accept-language=en`);
-          const geoData = await geoRes.json();
-          const addr = geoData.address || {};
-          cityEn = addr.city || addr.town || addr.county || addr.state || "Local";
-        } catch (err) {
-          cityEn = "Local";
-        }
-      }
-
-      const wRes = await fetch(`https://open-meteo.com{latitude}&longitude=${longitude}&current=temperature_2m,is_day,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=6`);
-      const wData = await wRes.json();
-
-      const daysShort = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-      const dailyList = wData.daily.time.map((tStr, idx) => {
-        const dt = new Date(tStr + "T12:00:00");
-        return {
-          day: daysShort[dt.getDay()],
-          code: wData.daily.weather_code[idx],
-          min: Math.round(wData.daily.temperature_2m_min[idx]),
-          max: Math.round(wData.daily.temperature_2m_max[idx])
-        };
-      });
-
-      weatherState = {
-        city: cityEn,
-        temp: Math.round(wData.current.temperature_2m),
-        wind: Math.round(wData.current.wind_speed_10m),
-        code: wData.current.weather_code,
-        isDay: wData.current.is_day,
-        daily: dailyList
-      };
-
-      gpsBtn.textContent = "📍 GPS";
-      cityBtn.textContent = `✏️ ${cityEn} · ${weatherState.temp}°`;
-      if (activeImageSource) renderComposite(activeImageSource);
-    } catch (e) {
-      gpsBtn.textContent = "📍 GPS";
-      cityBtn.textContent = `✏️ ${weatherState.city} (Retry)`;
-      alert("Network error fetching weather. Please check connection or tap city badge to retry.");
+async function loadWeather(lat,lon,customName){
+  const cb=document.getElementById("cityBtn"),gb=document.getElementById("gpsBtn");
+  cb.textContent="⏳ Loading...";
+  try{
+    const r=await fetch("https://openstreetmap.org"+lat+"&lon="+lon+"&accept-language=en");
+    if(!cname){
+      try{
+        const r=await fetch("https://openstreetmap.org"+lat+"&lon="+lon+"&accept-language=en");
+        const g=await r.json(),a=g.address||{};
+        const wr=await fetch("https://open-meteo.com"+lat+"&longitude="+lon+"&current=temperature_2m,is_day,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=6");
+      }catch(e){cname="Local";}
     }
+    const wr=await fetch("https://open-meteo.com"+lat+"&longitude="+lon+"&current=temperature_2m,is_day,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=6");
+    const wd=await wr.json(),ds=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+    const dl=wd.daily.time.map((t,i)=>({day:ds[new Date(t+"T12:00:00").getDay()],code:wd.daily.weather_code[i],min:Math.round(wd.daily.temperature_2m_min[i]),max:Math.round(wd.daily.temperature_2m_max[i])}));
+    st={city:cname,temp:Math.round(wd.current.temperature_2m),wind:Math.round(wd.current.wind_speed_10m),code:wd.current.weather_code,isDay:wd.current.is_day,daily:dl};
+    gb.textContent="📍 GPS";
+    cb.textContent="✏️ "+cname+" · "+st.temp+"°";
+    if(curImg)drawAll(curImg);
+  }catch(e){
+    gb.textContent="📍 GPS";
+    cb.textContent="✏️ "+st.city+" (Retry)";
+    alert("Weather fetch failed. Check network.");
   }
+}
 
-  function locateByGPS() {
-    const gpsBtn = document.getElementById("gpsBtn");
-    if (!navigator.geolocation) {
-      alert("GPS not supported. Tap the city badge to enter city manually.");
-      return;
-    }
-    gpsBtn.textContent = "⏳ GPS...";
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        fetchForecastByCoords(pos.coords.latitude, pos.coords.longitude);
-      },
-      (err) => {
-        gpsBtn.textContent = "📍 GPS";
-        alert("Location failed (" + err.message + "). Please check iPhone Settings > Privacy & Security > Location Services > Safari Websites, or tap the city button to type city name.");
-      },
-      { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 }
-    );
-  }
+function locateGPS(){
+  const gb=document.getElementById("gpsBtn");
+  if(!navigator.geolocation){alert("GPS unavailable.");return;}
+  gb.textContent="⏳ GPS...";
+  navigator.geolocation.getCurrentPosition(
+    p=>loadWeather(p.coords.latitude,p.coords.longitude,null),
+    e=>{gb.textContent="📍 GPS";alert("Location error: "+e.message+". Try tapping the city button instead.");},
+    {enableHighAccuracy:false,timeout:10000,maximumAge:300000}
+  );
+}
+async function askCity(){
+  const q=prompt("Enter English city name (e.g. Hong Kong, Tokyo, Bengbu):",st.city);
+  if(!q||!q.trim())return;
+  const cb=document.getElementById("cityBtn");
+  cb.textContent="⏳ Searching...";
+  try{
+    const r=await fetch("https://open-meteo.com"+encodeURIComponent(q.trim())+"&count=1&language=en&format=json");
+    const d=await r.json();
+    if(!d.results||!d.results.length){alert("City not found.");cb.textContent="✏️ "+st.city+" · "+st.temp+"°";return;}
+    await loadWeather(d.results[0].latitude,d.results[0].longitude,d.results[0].name);
+  }catch(e){cb.textContent="✏️ "+st.city+" · "+st.temp+"°";alert("Search error.");}
+}
 
-  async function promptCity() {
-    const input = prompt("Enter English city name (e.g. Dongxing, Hong Kong, Tokyo):", weatherState.city);
-    if (!input || !input.trim()) return;
-    const query = input.trim();
-    const cityBtn = document.getElementById("cityBtn");
-    cityBtn.textContent = "⏳ Searching...";
+async function openCam(){
+  try{
+    if(stream)stream.getTracks().forEach(t=>t.stop());
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment",width:{ideal:1920},height:{ideal:1080}},audio:false});
+    const v=document.getElementById("vid");
+    v.srcObject=stream;v.style.display="block";
+    document.getElementById("cvs").style.display="none";
+    document.getElementById("camRow").style.display="flex";
+    document.getElementById("resRow").style.display="none";
+  }catch(e){alert("Camera denied. You can use Pick Photo instead.");}
+}
 
-    try {
-      const searchRes = await fetch(`https://open-meteo.com{encodeURIComponent(query)}&count=1&language=en&format=json`);
+function snap(){
+  const v=document.getElementById("vid");
+  if(!v.videoWidth){alert("Tap Live Cam first, or tap Pick Photo.");return;}
+  const c=document.createElement("canvas");
+  c.width=v.videoWidth;c.height=v.videoHeight;
+  c.getContext("2d").drawImage(v,0,0);
+  const im=new Image();
+  im.onload=()=>{curImg=im;drawAll(im);};
+  im.src=c.toDataURL("image/jpeg",0.95);
+}
+
+function pickFile(e){
+  const f=e.target.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=ev=>{const im=new Image();im.onload=()=>{curImg=im;drawAll(im);};im.src=ev.target.result;};
+  r.readAsDataURL(f);
+}
+
+function resetCam(){
+  curImg=null;
+  document.getElementById("cvs").style.display="none";
+  document.getElementById("vid").style.display="block";
+  document.getElementById("camRow").style.display="flex";
+  document.getElementById("resRow").style.display="none";
+}
+
+function drawIcon(ctx,x,y,sz,code,isDay){
+  ctx.save();ctx.translate(x,y);
+  ctx.strokeStyle="#fff";ctx.lineCap="round";ctx.lineJoin="round";
+  ctx.shadowColor="rgba(0,0,0,.45)";ctx.shadowBlur=sz*.1;
+  const lw=Math.max(1.5,sz*.055);ctx.lineWidth=lw;
+  const sun=(cx,cy,r)=>{ctx.beginPath();ctx.arc(cx,cy,r*.45,0,Math.PI*2);ctx.stroke();for(let i=0;i<8;i++){const a=i*Math.PI/4;ctx.beginPath();ctx.moveTo(cx+Math.cos(a)*r*.65,cy+Math.sin(a)*r*.65);ctx.lineTo(cx+Math.cos(a)*r*.92,cy+Math.sin(a)*r*.92);ctx.stroke();}};
+  const moon=(cx,cy,r)=>{ctx.beginPath();ctx.arc(cx,cy,r*.58,-Math.PI*.35,Math.PI*.65,false);ctx.arc(cx+r*.28,cy-r*.22,r*.48,Math.PI*.72,-Math.PI*.42,true);ctx.closePath();ctx.stroke();};
+  const cloud=(cx,cy,w)=>{const h=w*.52,tr=sc=>{ctx.save();ctx.translate(cx,cy);ctx.scale(sc,sc);ctx.beginPath();ctx.moveTo(-w*.28,h*.25);ctx.arc(-w*.22,h*.02,w*.2,Math.PI*.65,Math.PI*1.65);ctx.arc(w*.02,-h*.12,w*.25,Math.PI*1.1,Math.PI*1.95);ctx.arc(w*.26,h*.05,w*.18,Math.PI*1.45,Math.PI*.48);ctx.closePath();ctx.stroke();ctx.restore();};tr(1);ctx.lineWidth=lw*.75;tr(.76);ctx.lineWidth=lw;};
+  if(code===0){isDay?sun(0,0,sz*.46):moon(0,0,sz*.48);}
+  else if(code===1||code===2){isDay?sun(sz*.16,-sz*.14,sz*.34):moon(sz*.16,-sz*.14,sz*.38);cloud(-sz*.06,sz*.14,sz*.68);}
+  else if(code>=51&&code<=82){cloud(0,-sz*.06,sz*.74);for(let i=-1;i<=1;i++){ctx.beginPath();ctx.moveTo(i*sz*.18,sz*.22);ctx.lineTo(i*sz*.18-sz*.06,sz*.4);ctx.stroke();}}
+  else{cloud(0,sz*.04,sz*.78);}
+  ctx.restore();
+}
+
+function drawVane(ctx,x,y,sz){
+  ctx.save();ctx.translate(x,y);ctx.fillStyle="rgba(255,255,255,.92)";ctx.strokeStyle="rgba(255,255,255,.92)";ctx.lineWidth=Math.max(1.5,sz*.08);
+  ctx.beginPath();ctx.moveTo(0,-sz*.45);ctx.lineTo(0,sz*.48);ctx.moveTo(-sz*.25,sz*.48);ctx.lineTo(sz*.25,sz*.48);ctx.moveTo(0,-sz*.24);ctx.lineTo(-sz*.38,-sz*.24);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(0,-sz*.38);ctx.lineTo(sz*.42,-sz*.24);ctx.lineTo(0,-sz*.1);ctx.closePath();ctx.fill();
+  ctx.restore();
+}
+
+function drawAll(img){
+  const c=document.getElementById("cvs"),ctx=c.getContext("2d"),tr=16/9;
+  let sw=img.width,sh=img.height,sx=0,sy=0;
+  if(sw/sh>tr){sw=sh*tr;sx=(img.width-sw)/2;}else{sh=sw/tr;sy=(img.height-sh)/2;}
+  const W=Math.max(1280,Math.min(2560,Math.round(sw))),H=Math.round(W/tr);
+  c.width=W;c.height=H;
+  ctx.drawImage(img,sx,sy,sw,sh,0,0,W,H);
+  const g=ctx.createLinearGradient(0,H*.56,0,H);
+  g.addColorStop(0,"rgba(0,0,0,0)");g.addColorStop(.55,"rgba(0,0,0,.38)");g.addColorStop(1,"rgba(0,0,0,.68)");
+  ctx.fillStyle=g;ctx.fillRect(0,H*.56,W,H*.44);
+  const bw=W*.145,bh=H*.044,bx=W-bw-W*.015,by=H*.022;
+  ctx.fillStyle="rgba(25,30,38,.52)";ctx.beginPath();ctx.roundRect(bx,by,bw,bh,6);ctx.fill();
+  ctx.fillStyle="#f7c948";ctx.beginPath();ctx.arc(bx+bh*.52,by+bh*.44,bh*.24,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(bx+bh*.42,by+bh*.58,bh*.2,0,Math.PI*2);ctx.arc(bx+bh*.58,by+bh*.6,bh*.17,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle="rgba(255,255,255,.92)";ctx.font="500 "+Math.round(H*.024)+"px -apple-system,sans-serif";ctx.textAlign="left";ctx.textBaseline="middle";
+  ctx.fillText("Bright Weather",bx+bh*.95,by+bh*.52);
+  ctx.shadowColor="rgba(0,0,0,.55)";ctx.shadowBlur=Math.round(H*.012);ctx.shadowOffsetY=Math.round(H*.003);
+  const px=W*.022,pb=H*.032,ts=st.temp+"°";
+  ctx.fillStyle="#fff";ctx.font='200 '+Math.round(H*.115)+'px -apple-system,"Helvetica Neue",sans-serif';ctx.textAlign="left";ctx.textBaseline="alphabetic";
+  const ty=H-pb-H*.11;ctx.fillText(ts,px,ty);
+  const tw=ctx.measureText(ts).width,msz=H*.115;
+  drawIcon(ctx,px+tw+msz*.52,ty-msz*.36,msz,st.code,st.isDay);
+  const wy=H-pb-H*.058,vsz=H*.036;
+  drawVane(ctx,px+vsz*.5,wy-vsz*.3,vsz);
+  ctx.font='300 '+Math.round(H*.036)+'px -apple-system,"Helvetica Neue",sans-serif';
+  ctx.fillText(st.wind+"Km/h",px+vsz*1.35,wy);
+  ctx.font='400 '+Math.round(H*.044)+'px -apple-system,"Helvetica Neue",sans-serif';
+  ctx.fillText(WTEXT[st.code]||"Partly Cloudy",px,H-pb);
+  const rx=W-px,cw=W*.072,fsx=rx-cw*6;
+  ctx.textAlign="right";ctx.font='600 '+Math.round(H*.068)+'px -apple-system,"Helvetica Neue",sans-serif';
+  ctx.fillText(st.city,rx,H-pb-H*.195);
+  ctx.font='300 '+Math.round(H*.033)+'px -apple-system,"Helvetica Neue",sans-serif';ctx.fillStyle="rgba(255,255,255,.92)";
+  ctx.fillText(enTime(),rx,H-pb-H*.148);
+  ctx.textAlign="center";
+  st.daily.slice(0,6).forEach((it,i)=>{
+    const cx=fsx+cw*(i+.5);
+    ctx.fillStyle="rgba(255,255,255,.88)";ctx.font='400 '+Math.round(H*.026)+'px -apple-system,"Helvetica Neue",sans-serif';
+    ctx.fillText(it.day,cx,H-pb-H*.098);
+    drawIcon(ctx,cx,H-pb-H*.056,H*.048,it.code,1);
+    ctx.fillStyle="rgba(255,255,255,.82)";ctx.font='300 '+Math.round(H*.024)+'px -apple-system,"Helvetica Neue",sans-serif';
+    ctx.fillText(it.min+"°/"+it.max+"°",cx,H-pb);
+  });
+  document.getElementById("vid").style.display="none";c.style.display="block";
+  document.getElementById("camRow").style.display="none";document.getElementById("resRow").style.display="flex";
+}
+
+function saveImg(){
+  const c=document.getElementById("cvs"),a=document.createElement("a");
+  a.download="BrightWeather_"+st.city+"_"+Date.now()+".jpg";a.href=c.toDataURL("image/jpeg",0.95);a.click();
+}
+</script>
+</body>
+</html>
