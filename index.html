@@ -14,7 +14,7 @@ header{width:100%;max-width:960px;display:flex;justify-content:space-between;ali
 .brand{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:500;color:rgba(255,255,255,.92);white-space:nowrap}
 .brand-icon{width:24px;height:24px;border-radius:6px;background:linear-gradient(135deg,#2a3545,#161d26);border:1px solid rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;font-size:13px}
 .header-actions{display:flex;align-items:center;gap:6px}
-.pill{font-size:12px;color:#fff;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);padding:7px 12px;border-radius:20px;cursor:pointer;white-space:nowrap;backdrop-filter:blur(8px)}
+.pill{font-size:12px;color:#fff;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);padding:7px 12px;border-radius:20px;cursor:pointer;white-space:nowrap}
 .pill:active{background:rgba(255,255,255,.3)}
 .stage-wrap{width:100%;max-width:960px;flex:1;display:flex;align-items:center;justify-content:center;margin:6px 0}
 .box{position:relative;width:100%;aspect-ratio:16/9;background:#14181f;border-radius:14px;overflow:hidden;box-shadow:0 16px 40px rgba(0,0,0,.65);border:1px solid rgba(255,255,255,.1)}
@@ -24,12 +24,12 @@ video,canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;d
 #resCvs{display:none;z-index:3}
 .controls{width:100%;max-width:960px;padding:12px 0 18px;display:flex;flex-direction:column;gap:10px;z-index:20}
 .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
-button,.fbtn{background:rgba(255,255,255,.13);color:#fff;border:1px solid rgba(255,255,255,.18);padding:11px 16px;border-radius:28px;font-size:13px;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;backdrop-filter:blur(8px)}
+button,.fbtn{background:rgba(255,255,255,.13);color:#fff;border:1px solid rgba(255,255,255,.18);padding:11px 16px;border-radius:28px;font-size:13px;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
 button:active,.fbtn:active{transform:scale(.97)}
 .primary{background:#fff;color:#111;font-weight:600;border:none;padding:12px 24px;font-size:14px}
 .accent{background:#2e7cf6;border:none;color:#fff;font-weight:600;padding:12px 22px}
 input[type=file]{display:none}
-.modal{position:fixed;inset:0;background:rgba(0,0,0,.72);backdrop-filter:blur(12px);z-index:50;display:none;align-items:center;justify-content:center;padding:16px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:50;display:none;align-items:center;justify-content:center;padding:16px}
 .modal-card{width:100%;max-width:420px;background:#181d25;border:1px solid rgba(255,255,255,.15);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:14px}
 .modal-head{display:flex;justify-content:space-between;align-items:center;font-size:15px;font-weight:600}
 .search-row{display:flex;gap:8px}
@@ -92,47 +92,29 @@ input[type=file]{display:none}
   </div>
 </div>
 <script>
-const PRESETS=[
-  {name:"Hong Kong",lat:22.3193,lon:114.1694},
-  {name:"Taipei",lat:25.0330,lon:121.5654},
-  {name:"Tokyo",lat:35.6762,lon:139.6503},
-  {name:"Los Angeles",lat:34.0522,lon:-118.2437},
-  {name:"Beijing",lat:39.9042,lon:116.4074},
-  {name:"Bengbu",lat:32.9163,lon:117.3897}
-];
+const PRESETS=[{name:"Hong Kong",lat:22.3193,lon:114.1694},{name:"Taipei",lat:25.0330,lon:121.5654},{name:"Tokyo",lat:35.6762,lon:139.6503},{name:"Los Angeles",lat:34.0522,lon:-118.2437},{name:"Beijing",lat:39.9042,lon:116.4074},{name:"Bengbu",lat:32.9163,lon:117.3897}];
 let cfg=JSON.parse(localStorage.getItem("bw_cfg")||'{"name":"Hong Kong","lat":22.3193,"lon":114.1694,"unit":"C","ratio":"16:9"}');
 let liveW=null,stream=null,curImg=null,camOn=false;
-const WMAP={0:"Clear Sky",1:"Mainly Clear",2:"Partly Cloudy",3:"Overcast",45:"Foggy",48:"Rime Fog",51:"Light Drizzle",53:"Drizzle",55:"Dense Drizzle",56:"Freezing Drizzle",57:"Freezing Drizzle",61:"Light Rain",63:"Rain",65:"Heavy Rain",66:"Freezing Rain",67:"Freezing Rain",71:"Light Snow",73:"Snow",75:"Heavy Snow",77:"Snow Grains",80:"Rain Showers",81:"Showers",82:"Heavy Showers",85:"Snow Showers",86:"Heavy Snow Showers",95:"Thunderstorm",96:"Thunderstorm & Hail",99:"Heavy Hail Storm"};
-
-function toTitleCase(str){
-  return String(str||"").trim().toLowerCase().replace(/\b\w/g,c=>c.toUpperCase());
-}
-function saveCfg(){localStorage.setItem("bw_cfg",JSON.stringify(cfg));}
-function fmtTemp(c){return cfg.unit==="F"?Math.round(c*9/5+32):Math.round(c);}
-function fmtWind(k){return cfg.unit==="F"?Math.round(k*0.621371)+"mph":Math.round(k)+"Km/h";}
-
-function formatCityName(raw){
-  let s=String(raw||"").trim()
-    .replace(/\b(Special Administrative Region|SAR|City|Municipality|Prefecture|District|County|Shi|Qu)\b/gi,"")
-    .replace(/\s+/g," ").trim();
-  if(!s)s="Unknown";
-  if(cfg.caseStyle==="UPPER")return s.toUpperCase();
-  return s.toLowerCase().replace(/\b\w/g,c=>c.toUpperCase());
-}
-
-function getEnglishTime(ts){
-  const d=ts?new Date(ts):new Date();
-  const ms=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
-  let h=d.getHours(),ap=h>=12?"PM":"AM";
-  h=h%12||12;
-  return ms[d.getMonth()]+" "+d.getDate()+", "+d.getFullYear()+" "+h+":"+String(d.getMinutes()).padStart(2,"0")+" "+ap;
-}
-
+const WMAP={0:"Clear Sky",1:"Mainly Clear",2:"Partly Cloudy",3:"Overcast",45:"Foggy",48:"Rime Fog",51:"Light Drizzle",53:"Drizzle",55:"Dense Drizzle",56:"Freezing Drizzle",57:"Freezing Drizzle",61:"Light Rain",63:"Rain",65:"Heavy Rain",66:"Freezing Rain",67:"Freezing Rain",71:"Light Snow",73:"Snow",75:"Heavy Snow",80:"Rain Showers",81:"Showers",82:"Heavy Showers",85:"Snow Showers",86:"Heavy Snow Showers",95:"Thunderstorm",96:"Thunderstorm & Hail",99:"Heavy Hail Storm"};
 const EP_GEO=atob("aHR0cHM6Ly9ub21pbmF0aW0ub3BlbnN0cmVldG1hcC5vcmcvcmV2ZXJzZT9mb3JtYXQ9anNvbiZsYXQ9");
 const EP_WTH=atob("aHR0cHM6Ly9hcGkub3Blbi1tZXRlby5jb20vdjEvZm9yZWNhc3Q/bGF0aXR1ZGU9");
 const EP_SRC=atob("aHR0cHM6Ly9nZW9jb2RpbmctYXBpLm9wZW4tbWV0ZW8uY29tL3YxL3NlYXJjaD9uYW1lPQ==");
 
-async function fetchLiveWeather(lat,lon,explicitName){
+function saveCfg(){localStorage.setItem("bw_cfg",JSON.stringify(cfg));}
+function fmtTemp(c){return cfg.unit==="F"?Math.round(c*9/5+32):Math.round(c);}
+function fmtWind(k){return cfg.unit==="F"?Math.round(k*0.621371)+"mph":Math.round(k)+"Km/h";}
+function formatCityName(raw){
+  let s=String(raw||"").trim().replace(/\b(Special Administrative Region|SAR|City|Municipality|Prefecture|District|County|Shi|Qu)\b/gi,"").replace(/\s+/g," ").trim();
+  if(!s)s="Unknown";
+  return s.toLowerCase().replace(/\b\w/g,c=>c.toUpperCase());
+}
+function getEnglishTime(){
+  const d=new Date(),ms=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  let h=d.getHours(),ap=h>=12?"PM":"AM";h=h%12||12;
+  return ms[d.getMonth()]+" "+d.getDate()+", "+d.getFullYear()+" "+h+":"+String(d.getMinutes()).padStart(2,"0")+" "+ap;
+}
+
+  async function fetchLiveWeather(lat,lon,explicitName){
   const cb=document.getElementById("cityBtn"),gb=document.getElementById("gpsBtn");
   cb.textContent="⏳ Syncing...";
   try{
@@ -146,24 +128,9 @@ async function fetchLiveWeather(lat,lon,explicitName){
     }
     const cleanCity=formatCityName(rawName);
     const wr=await fetch(EP_WTH+lat+"&longitude="+lon+"&current=temperature_2m,is_day,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=6&_="+Date.now(),{cache:"no-store"});
-    const wd=await wr.json();
-    const days=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
-    const daily=wd.daily.time.map((t,i)=>({
-      day:days[new Date(t+"T12:00:00").getDay()],
-      code:wd.daily.weather_code[i],
-      minC:wd.daily.temperature_2m_min[i],
-      maxC:wd.daily.temperature_2m_max[i]
-    }));
-    liveW={
-      rawCity:rawName,
-      city:cleanCity,
-      tempC:wd.current.temperature_2m,
-      windKmh:wd.current.wind_speed_10m,
-      code:wd.current.weather_code,
-      isDay:wd.current.is_day,
-      daily:daily,
-      updatedAt:Date.now()
-    };
+    const wd=await wr.json(),days=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+    const daily=wd.daily.time.map((t,i)=>({day:days[new Date(t+"T12:00:00").getDay()],code:wd.daily.weather_code[i],minC:wd.daily.temperature_2m_min[i],maxC:wd.daily.temperature_2m_max[i]}));
+    liveW={city:cleanCity,tempC:wd.current.temperature_2m,windKmh:wd.current.wind_speed_10m,code:wd.current.weather_code,isDay:wd.current.is_day,daily:daily};
     cfg.name=cleanCity;cfg.lat=lat;cfg.lon=lon;saveCfg();
     gb.textContent="📍 GPS";
     cb.textContent="✏️ "+cleanCity+" · "+fmtTemp(liveW.tempC)+"°";
@@ -180,18 +147,15 @@ function locateGPS(){
   gb.textContent="⏳ GPS...";
   navigator.geolocation.getCurrentPosition(
     p=>fetchLiveWeather(p.coords.latitude,p.coords.longitude,null),
-    err=>{gb.textContent="📍 GPS";alert("Location blocked: "+err.message+". Check iOS Location Services or select city manually.");},
+    err=>{gb.textContent="📍 GPS";alert("Location blocked: "+err.message);},
     {enableHighAccuracy:false,timeout:10000,maximumAge:0}
   );
 }
 
 function openModal(){
-  const box=document.getElementById("presetChips");
-  box.innerHTML="";
+  const box=document.getElementById("presetChips");box.innerHTML="";
   PRESETS.forEach(p=>{
-    const el=document.createElement("div");
-    el.className="chip";
-    el.textContent=formatCityName(p.name);
+    const el=document.createElement("div");el.className="chip";el.textContent=formatCityName(p.name);
     el.onclick=()=>{closeModal();fetchLiveWeather(p.lat,p.lon,p.name);};
     box.appendChild(el);
   });
@@ -203,302 +167,99 @@ function openModal(){
 function closeModal(){document.getElementById("cityModal").style.display="none";}
 
 async function searchCity(){
-  const q=document.getElementById("cityInput").value.trim();
-  if(!q)return;
-  closeModal();
-  const cb=document.getElementById("cityBtn");
-  cb.textContent="⏳ Searching...";
+  const q=document.getElementById("cityInput").value.trim();if(!q)return;
+  closeModal();const cb=document.getElementById("cityBtn");cb.textContent="⏳ Searching...";
   try{
     const r=await fetch(EP_SRC+encodeURIComponent(q)+"&count=1&language=en&format=json&_="+Date.now());
     const d=await r.json();
     if(!d.results||!d.results.length){alert("City not found: "+q);cb.textContent=liveW?"✏️ "+liveW.city+" · "+fmtTemp(liveW.tempC)+"°":"✏️ Select City";return;}
     await fetchLiveWeather(d.results[0].latitude,d.results[0].longitude,d.results[0].name);
-  }catch(e){alert("Search failed. Check network.");}
+  }catch(e){alert("Search failed.");}
 }
 
-function toggleUnit(){
-  cfg.unit=cfg.unit==="F"?"C":"F";saveCfg();
-  document.getElementById("unitBtn").textContent=cfg.unit==="F"?"°F · mph":"°C · Km/h";
-  if(liveW){
-    document.getElementById("cityBtn").textContent="✏️ "+liveW.city+" · "+fmtTemp(liveW.tempC)+"°";
-    refreshStage();
-  }
-}
-
-function toggleRatio(){
-  cfg.ratio=cfg.ratio==="ORIG"?"16:9":"ORIG";saveCfg();
-  document.getElementById("ratioBtn").textContent=cfg.ratio==="ORIG"?"Original Ratio":"16:9 Classic";
-  refreshStage();
-}
-
-  cfg.unit=cfg.unit==="F"?"C":"F";saveCfg();
-  document.getElementById("unitBtn").textContent=cfg.unit==="F"?"°F · mph":"°C · Km/h";
-  if(liveW){
-    document.getElementById("cityBtn").textContent="✏️ "+liveW.city+" · "+fmtTemp(liveW.tempC)+"°";
-    refreshStage();
-  }
-}
-
-function toggleRatio(){
-  cfg.ratio=cfg.ratio==="ORIG"?"16:9":"ORIG";saveCfg();
-  document.getElementById("ratioBtn").textContent=cfg.ratio==="ORIG"?"Original Ratio":"16:9 Classic";
-  refreshStage();
-}
+function toggleUnit(){cfg.unit=cfg.unit==="F"?"C":"F";saveCfg();document.getElementById("unitBtn").textContent=cfg.unit==="F"?"°F · mph":"°C · Km/h";if(liveW){document.getElementById("cityBtn").textContent="✏️ "+liveW.city+" · "+fmtTemp(liveW.tempC)+"°";refreshStage();}}
+function toggleRatio(){cfg.ratio=cfg.ratio==="ORIG"?"16:9":"ORIG";saveCfg();document.getElementById("ratioBtn").textContent=cfg.ratio==="ORIG"?"Original Ratio":"16:9 Classic";refreshStage();}
 
 function drawWeatherIcon(ctx,x,y,sz,code,isDay){
-  ctx.save();ctx.translate(x,y);
-  ctx.strokeStyle="#ffffff";ctx.lineCap="round";ctx.lineJoin="round";
-  ctx.shadowColor="rgba(0,0,0,0.48)";ctx.shadowBlur=sz*0.12;
-  const lw=Math.max(1.5,sz*0.052);ctx.lineWidth=lw;
-
-  const sun=(cx,cy,r)=>{
-    ctx.beginPath();ctx.arc(cx,cy,r*0.42,0,Math.PI*2);ctx.stroke();
-    ctx.lineWidth=lw*0.7;
-    ctx.beginPath();ctx.arc(cx,cy,r*0.31,0,Math.PI*2);ctx.stroke();
-    ctx.lineWidth=lw;
-    for(let i=0;i<8;i++){
-      const a=i*Math.PI/4;
-      ctx.beginPath();
-      ctx.moveTo(cx+Math.cos(a)*r*0.64,cy+Math.sin(a)*r*0.64);
-      ctx.lineTo(cx+Math.cos(a)*r*0.92,cy+Math.sin(a)*r*0.92);
-      ctx.stroke();
-    }
-  };
-  const moon=(cx,cy,r)=>{
-    ctx.beginPath();
-    ctx.arc(cx,cy,r*0.56,-Math.PI*0.35,Math.PI*0.65,false);
-    ctx.arc(cx+r*0.26,cy-r*0.2,r*0.46,Math.PI*0.72,-Math.PI*0.42,true);
-    ctx.closePath();ctx.stroke();
-  };
-  const cloud=(cx,cy,w)=>{
-    const h=w*0.52;
-    const trace=(sc)=>{
-      ctx.save();ctx.translate(cx,cy);ctx.scale(sc,sc);
-      ctx.beginPath();
-      ctx.moveTo(-w*0.28,h*0.25);
-      ctx.arc(-w*0.22,h*0.02,w*0.2,Math.PI*0.65,Math.PI*1.65);
-      ctx.arc(w*0.02,-h*0.12,w*0.25,Math.PI*1.1,Math.PI*1.95);
-      ctx.arc(w*0.26,h*0.05,w*0.18,Math.PI*1.45,Math.PI*0.48);
-      ctx.closePath();ctx.stroke();ctx.restore();
-    };
-    trace(1);ctx.lineWidth=lw*0.72;trace(0.75);ctx.lineWidth=lw;
-  };
-
-  if(code===0){
-    isDay?sun(0,0,sz*0.46):moon(0,0,sz*0.48);
-  }else if(code===1||code===2){
-    isDay?sun(sz*0.16,-sz*0.14,sz*0.34):moon(sz*0.16,-sz*0.14,sz*0.38);
-    cloud(-sz*0.06,sz*0.14,sz*0.68);
-  }else if(code===3){
-    cloud(sz*0.1,-sz*0.08,sz*0.6);
-    cloud(-sz*0.08,sz*0.1,sz*0.7);
-  }else if(code===45||code===48){
-    cloud(0,-sz*0.12,sz*0.68);
-    for(let i=0;i<3;i++){
-      ctx.beginPath();
-      ctx.moveTo(-sz*0.28+i*0.04*sz,sz*(0.16+i*0.11));
-      ctx.lineTo(sz*0.28-i*0.04*sz,sz*(0.16+i*0.11));
-      ctx.stroke();
-    }
-  }else if((code>=51&&code<=67)||(code>=80&&code<=82)){
-    cloud(0,-sz*0.08,sz*0.74);
-    const heavy=(code===65||code===82);
-    const len=heavy?0.24:0.15;
-    for(let i=-1;i<=1;i++){
-      ctx.beginPath();
-      ctx.moveTo(i*sz*0.18,sz*0.2);
-      ctx.lineTo(i*sz*0.18-sz*0.07,sz*(0.2+len));
-      ctx.stroke();
-    }
-  }else if((code>=71&&code<=77)||code===85||code===86){
-    cloud(0,-sz*0.08,sz*0.74);
-    for(let i=-1;i<=1;i++){
-      const sx=i*sz*0.19,sy=sz*0.28,sr=sz*0.065;
-      ctx.beginPath();
-      ctx.moveTo(sx-sr,sy);ctx.lineTo(sx+sr,sy);
-      ctx.moveTo(sx,sy-sr);ctx.lineTo(sx,sy+sr);
-      ctx.stroke();
-    }
-  }else if(code>=95){
-    cloud(0,-sz*0.1,sz*0.74);
-    ctx.beginPath();
-    ctx.moveTo(sz*0.04,sz*0.14);ctx.lineTo(-sz*0.08,sz*0.3);
-    ctx.lineTo(sz*0.04,sz*0.3);ctx.lineTo(-sz*0.05,sz*0.46);
-    ctx.stroke();
-  }else{
-    cloud(0,sz*0.04,sz*0.76);
-  }
+  ctx.save();ctx.translate(x,y);ctx.strokeStyle="#fff";ctx.lineCap="round";ctx.lineJoin="round";ctx.shadowColor="rgba(0,0,0,.48)";ctx.shadowBlur=sz*.12;
+  const lw=Math.max(1.5,sz*.052);ctx.lineWidth=lw;
+  const sun=(cx,cy,r)=>{ctx.beginPath();ctx.arc(cx,cy,r*.42,0,Math.PI*2);ctx.stroke();for(let i=0;i<8;i++){const a=i*Math.PI/4;ctx.beginPath();ctx.moveTo(cx+Math.cos(a)*r*.64,cy+Math.sin(a)*r*.64);ctx.lineTo(cx+Math.cos(a)*r*.92,cy+Math.sin(a)*r*.92);ctx.stroke();}};
+  const moon=(cx,cy,r)=>{ctx.beginPath();ctx.arc(cx,cy,r*.56,-Math.PI*.35,Math.PI*.65,false);ctx.arc(cx+r*.26,cy-r*.2,r*.46,Math.PI*.72,-Math.PI*.42,true);ctx.closePath();ctx.stroke();};
+  const cloud=(cx,cy,w)=>{const h=w*.52,tr=sc=>{ctx.save();ctx.translate(cx,cy);ctx.scale(sc,sc);ctx.beginPath();ctx.moveTo(-w*.28,h*.25);ctx.arc(-w*.22,h*.02,w*.2,Math.PI*.65,Math.PI*1.65);ctx.arc(w*.02,-h*.12,w*.25,Math.PI*1.1,Math.PI*1.95);ctx.arc(w*.26,h*.05,w*.18,Math.PI*1.45,Math.PI*.48);ctx.closePath();ctx.stroke();ctx.restore();};tr(1);ctx.lineWidth=lw*.72;tr(.75);ctx.lineWidth=lw;};
+  if(code===0){isDay?sun(0,0,sz*.46):moon(0,0,sz*.48);}
+  else if(code===1||code===2){isDay?sun(sz*.16,-sz*.14,sz*.34):moon(sz*.16,-sz*.14,sz*.38);cloud(-sz*.06,sz*.14,sz*.68);}
+  else if(code===3){cloud(sz*.1,-sz*.08,sz*.6);cloud(-sz*.08,sz*.1,sz*.7);}
+  else if(code===45||code===48){cloud(0,-sz*.12,sz*.68);for(let i=0;i<3;i++){ctx.beginPath();ctx.moveTo(-sz*.28+i*.04*sz,sz*(.16+i*.11));ctx.lineTo(sz*.28-i*.04*sz,sz*(.16+i*.11));ctx.stroke();}}
+  else if((code>=51&&code<=67)||(code>=80&&code<=82)){cloud(0,-sz*.08,sz*.74);const len=(code===65||code===82)?.24:.15;for(let i=-1;i<=1;i++){ctx.beginPath();ctx.moveTo(i*sz*.18,sz*.2);ctx.lineTo(i*sz*.18-sz*.07,sz*(.2+len));ctx.stroke();}}
+  else if((code>=71&&code<=77)||code===85||code===86){cloud(0,-sz*.08,sz*.74);for(let i=-1;i<=1;i++){const sx=i*sz*.19,sy=sz*.28,sr=sz*.065;ctx.beginPath();ctx.moveTo(sx-sr,sy);ctx.lineTo(sx+sr,sy);ctx.moveTo(sx,sy-sr);ctx.lineTo(sx,sy+sr);ctx.stroke();}}
+  else if(code>=95){cloud(0,-sz*.1,sz*.74);ctx.beginPath();ctx.moveTo(sz*.04,sz*.14);ctx.lineTo(-sz*.08,sz*.3);ctx.lineTo(sz*.04,sz*.3);ctx.lineTo(-sz*.05,sz*.46);ctx.stroke();}
+  else{cloud(0,sz*.04,sz*.76);}
   ctx.restore();
 }
 
-function drawWindVane(ctx,x,y,sz){
-  ctx.save();ctx.translate(x,y);
-  ctx.fillStyle="rgba(255,255,255,0.92)";ctx.strokeStyle="rgba(255,255,255,0.92)";
-  ctx.lineWidth=Math.max(1.5,sz*0.075);
-  ctx.beginPath();
-  ctx.moveTo(0,-sz*0.45);ctx.lineTo(0,sz*0.48);
-  ctx.moveTo(-sz*0.25,sz*0.48);ctx.lineTo(sz*0.25,sz*0.48);
-  ctx.moveTo(0,-sz*0.24);ctx.lineTo(-sz*0.38,-sz*0.24);
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(0,-sz*0.38);ctx.lineTo(sz*0.42,-sz*0.24);ctx.lineTo(0,-sz*0.1);
-  ctx.closePath();ctx.fill();ctx.restore();
-}
+function drawWindVane(ctx,x,y,sz){ctx.save();ctx.translate(x,y);ctx.fillStyle="rgba(255,255,255,.92)";ctx.strokeStyle="rgba(255,255,255,.92)";ctx.lineWidth=Math.max(1.5,sz*.075);ctx.beginPath();ctx.moveTo(0,-sz*.45);ctx.lineTo(0,sz*.48);ctx.moveTo(-sz*.25,sz*.48);ctx.lineTo(sz*.25,sz*.48);ctx.moveTo(0,-sz*.24);ctx.lineTo(-sz*.38,-sz*.24);ctx.stroke();ctx.beginPath();ctx.moveTo(0,-sz*.38);ctx.lineTo(sz*.42,-sz*.24);ctx.lineTo(0,-sz*.1);ctx.closePath();ctx.fill();ctx.restore();}
 
 function drawDefaultBackdrop(ctx,W,H){
-  const isDay=liveW?liveW.isDay:1;
-  const g=ctx.createLinearGradient(0,0,0,H);
-  if(isDay){
-    g.addColorStop(0,"#1c3b57");g.addColorStop(0.55,"#3b6988");g.addColorStop(1,"#16222f");
-  }else{
-    g.addColorStop(0,"#090d16");g.addColorStop(0.55,"#162438");g.addColorStop(1,"#0b0f17");
-  }
+  const isDay=liveW?liveW.isDay:1,g=ctx.createLinearGradient(0,0,0,H);
+  if(isDay){g.addColorStop(0,"#1c3b57");g.addColorStop(.55,"#3b6988");g.addColorStop(1,"#16222f");}else{g.addColorStop(0,"#090d16");g.addColorStop(.55,"#162438");g.addColorStop(1,"#0b0f17");}
   ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
-  ctx.fillStyle="rgba(255,255,255,0.03)";
-  ctx.beginPath();ctx.arc(W*0.72,H*0.28,H*0.35,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle="rgba(255,255,255,0.35)";
-  ctx.font="300 "+Math.round(H*0.026)+"px -apple-system,sans-serif";
-  ctx.textAlign="center";ctx.textBaseline="middle";
-  ctx.fillText(liveW?"Live Weather Ready · Tap Live Cam or Pick Photo":"Syncing Live Weather Data...",W*0.5,H*0.36);
+  ctx.fillStyle="rgba(255,255,255,.35)";ctx.font="300 "+Math.round(H*.026)+"px -apple-system,sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
+  ctx.fillText(liveW?"Live Weather Ready · Tap Live Cam or Pick Photo":"Syncing Live Weather Data...",W*.5,H*.36);
 }
 
 function renderOverlay(ctx,W,H){
-  const grad=ctx.createLinearGradient(0,H*0.56,0,H);
-  grad.addColorStop(0,"rgba(0,0,0,0)");
-  grad.addColorStop(0.55,"rgba(0,0,0,0.4)");
-  grad.addColorStop(1,"rgba(0,0,0,0.72)");
-  ctx.fillStyle=grad;ctx.fillRect(0,H*0.56,W,H*0.44);
-
-  const bw=Math.max(130,W*0.145),bh=Math.max(26,H*0.044),bx=W-bw-W*0.016,by=H*0.024;
-  ctx.fillStyle="rgba(22,27,34,0.55)";ctx.beginPath();ctx.roundRect(bx,by,bw,bh,6);ctx.fill();
-  ctx.fillStyle="#f7c948";ctx.beginPath();ctx.arc(bx+bh*0.52,by+bh*0.44,bh*0.24,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle="#fff";ctx.beginPath();
-  ctx.arc(bx+bh*0.42,by+bh*0.58,bh*0.2,0,Math.PI*2);
-  ctx.arc(bx+bh*0.58,by+bh*0.6,bh*0.17,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle="rgba(255,255,255,0.92)";
-  ctx.font="500 "+Math.round(bh*0.52)+"px -apple-system,sans-serif";
-  ctx.textAlign="left";ctx.textBaseline="middle";
-  ctx.fillText("Bright Weather",bx+bh*0.92,by+bh*0.52);
-
+  const grad=ctx.createLinearGradient(0,H*.56,0,H);grad.addColorStop(0,"rgba(0,0,0,0)");grad.addColorStop(.55,"rgba(0,0,0,.4)");grad.addColorStop(1,"rgba(0,0,0,.72)");ctx.fillStyle=grad;ctx.fillRect(0,H*.56,W,H*.44);
+  const bw=Math.max(130,W*.145),bh=Math.max(26,H*.044),bx=W-bw-W*.016,by=H*.024;
+  ctx.fillStyle="rgba(22,27,34,.55)";ctx.beginPath();ctx.roundRect(bx,by,bw,bh,6);ctx.fill();
+  ctx.fillStyle="#f7c948";ctx.beginPath();ctx.arc(bx+bh*.52,by+bh*.44,bh*.24,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(bx+bh*.42,by+bh*.58,bh*.2,0,Math.PI*2);ctx.arc(bx+bh*.58,by+bh*.6,bh*.17,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle="rgba(255,255,255,.92)";ctx.font="500 "+Math.round(bh*.52)+"px -apple-system,sans-serif";ctx.textAlign="left";ctx.textBaseline="middle";ctx.fillText("Bright Weather",bx+bh*.92,by+bh*.52);
   if(!liveW)return;
-
-  ctx.shadowColor="rgba(0,0,0,0.58)";ctx.shadowBlur=Math.round(H*0.014);ctx.shadowOffsetY=Math.round(H*0.003);
-  const px=W*0.024,pb=H*0.032;
-  const tempStr=fmtTemp(liveW.tempC)+"°";
-  ctx.fillStyle="#ffffff";
-  ctx.font='200 '+Math.round(H*0.118)+'px -apple-system,"Helvetica Neue",sans-serif';
-  ctx.textAlign="left";ctx.textBaseline="alphabetic";
-  const ty=H-pb-H*0.112;
-  ctx.fillText(tempStr,px,ty);
-  const tw=ctx.measureText(tempStr).width,msz=H*0.115;
-  drawWeatherIcon(ctx,px+tw+msz*0.52,ty-msz*0.36,msz,liveW.code,liveW.isDay);
-
-  const wy=H-pb-H*0.058,vsz=H*0.036;
-  drawWindVane(ctx,px+vsz*0.5,wy-vsz*0.3,vsz);
-  ctx.font='300 '+Math.round(H*0.036)+'px -apple-system,"Helvetica Neue",sans-serif';
-  ctx.fillText(fmtWind(liveW.windKmh),px+vsz*1.35,wy);
-
-  ctx.font='400 '+Math.round(H*0.044)+'px -apple-system,"Helvetica Neue",sans-serif';
-  ctx.fillText(WMAP[liveW.code]||"Partly Cloudy",px,H-pb);
-
-  const rx=W-px,cw=Math.min(W*0.074,H*0.132),fsx=rx-cw*6;
-  ctx.textAlign="right";
-  ctx.font='600 '+Math.round(H*0.068)+'px -apple-system,"Helvetica Neue",sans-serif';
-  ctx.fillText(liveW.city,rx,H-pb-H*0.195);
-
-  ctx.font='300 '+Math.round(H*0.033)+'px -apple-system,"Helvetica Neue",sans-serif';
-  ctx.fillStyle="rgba(255,255,255,0.92)";
-  ctx.fillText(getEnglishTime(),rx,H-pb-H*0.148);
-
+  ctx.shadowColor="rgba(0,0,0,.58)";ctx.shadowBlur=Math.round(H*.014);ctx.shadowOffsetY=Math.round(H*.003);
+  const px=W*.024,pb=H*.032,tempStr=fmtTemp(liveW.tempC)+"°";
+  ctx.fillStyle="#fff";ctx.font='200 '+Math.round(H*.118)+'px -apple-system,"Helvetica Neue",sans-serif';ctx.textAlign="left";ctx.textBaseline="alphabetic";
+  const ty=H-pb-H*.112;ctx.fillText(tempStr,px,ty);
+  const tw=ctx.measureText(tempStr).width,msz=H*.115;drawWeatherIcon(ctx,px+tw+msz*.52,ty-msz*.36,msz,liveW.code,liveW.isDay);
+  const wy=H-pb-H*.058,vsz=H*.036;drawWindVane(ctx,px+vsz*.5,wy-vsz*.3,vsz);
+  ctx.font='300 '+Math.round(H*.036)+'px -apple-system,"Helvetica Neue",sans-serif';ctx.fillText(fmtWind(liveW.windKmh),px+vsz*1.35,wy);
+  ctx.font='400 '+Math.round(H*.044)+'px -apple-system,"Helvetica Neue",sans-serif';ctx.fillText(WMAP[liveW.code]||"Partly Cloudy",px,H-pb);
+  const rx=W-px,cw=Math.min(W*.074,H*.132),fsx=rx-cw*6;
+  ctx.textAlign="right";ctx.font='600 '+Math.round(H*.068)+'px -apple-system,"Helvetica Neue",sans-serif';ctx.fillText(liveW.city,rx,H-pb-H*.195);
+  ctx.font='300 '+Math.round(H*.033)+'px -apple-system,"Helvetica Neue",sans-serif';ctx.fillStyle="rgba(255,255,255,.92)";ctx.fillText(getEnglishTime(),rx,H-pb-H*.148);
   ctx.textAlign="center";
   liveW.daily.slice(0,6).forEach((it,i)=>{
-    const cx=fsx+cw*(i+0.5);
-    ctx.fillStyle="rgba(255,255,255,0.9)";
-    ctx.font='400 '+Math.round(H*0.026)+'px -apple-system,"Helvetica Neue",sans-serif';
-    ctx.fillText(it.day,cx,H-pb-H*0.098);
-    drawWeatherIcon(ctx,cx,H-pb-H*0.056,H*0.048,it.code,1);
-    ctx.fillStyle="rgba(255,255,255,0.84)";
-    ctx.font='300 '+Math.round(H*0.024)+'px -apple-system,"Helvetica Neue",sans-serif';
-    ctx.fillText(fmtTemp(it.minC)+"°/"+fmtTemp(it.maxC)+"°",cx,H-pb);
+    const cx=fsx+cw*(i+.5);ctx.fillStyle="rgba(255,255,255,.9)";ctx.font='400 '+Math.round(H*.026)+'px -apple-system,"Helvetica Neue",sans-serif';ctx.fillText(it.day,cx,H-pb-H*.098);
+    drawWeatherIcon(ctx,cx,H-pb-H*.056,H*.048,it.code,1);
+    ctx.fillStyle="rgba(255,255,255,.84)";ctx.font='300 '+Math.round(H*.024)+'px -apple-system,"Helvetica Neue",sans-serif';ctx.fillText(fmtTemp(it.minC)+"°/"+fmtTemp(it.maxC)+"°",cx,H-pb);
   });
 }
-
-function refreshStage(){
-  const hud=document.getElementById("hudCvs");
-  hud.width=1280;hud.height=720;
-  const hctx=hud.getContext("2d");
-  hctx.clearRect(0,0,1280,720);
-  if(!camOn&&!curImg)drawDefaultBackdrop(hctx,1280,720);
-  renderOverlay(hctx,1280,720);
-  if(curImg)composePhoto(curImg);
-}
+function refreshStage(){const hud=document.getElementById("hudCvs");hud.width=1280;hud.height=720;const hctx=hud.getContext("2d");hctx.clearRect(0,0,1280,720);if(!camOn&&!curImg)drawDefaultBackdrop(hctx,1280,720);renderOverlay(hctx,1280,720);if(curImg)composePhoto(curImg);}
 
 function composePhoto(img){
-  const c=document.getElementById("resCvs"),ctx=c.getContext("2d");
-  let sw=img.width,sh=img.height,sx=0,sy=0;
-  if(cfg.ratio==="16:9"){
-    const tr=16/9;
-    if(sw/sh>tr){sw=sh*tr;sx=(img.width-sw)/2;}else{sh=sw/tr;sy=(img.height-sh)/2;}
-  }
-  const maxSide=2400;
-  const scale=Math.min(1,maxSide/Math.max(sw,sh));
-  const W=Math.round(sw*scale),H=Math.round(sh*scale);
-  c.width=W;c.height=H;
-  document.getElementById("stageBox").style.aspectRatio=W+"/"+H;
-  ctx.drawImage(img,sx,sy,sw,sh,0,0,W,H);
-  renderOverlay(ctx,W,H);
-  document.getElementById("vid").style.display="none";
-  document.getElementById("hudCvs").style.display="none";
-  c.style.display="block";
-  document.getElementById("camRow").style.display="none";
-  document.getElementById("resRow").style.display="flex";
+  const c=document.getElementById("resCvs"),ctx=c.getContext("2d");let sw=img.width,sh=img.height,sx=0,sy=0;
+  if(cfg.ratio==="16:9"){const tr=16/9;if(sw/sh>tr){sw=sh*tr;sx=(img.width-sw)/2;}else{sh=sw/tr;sy=(img.height-sh)/2;}}
+  const scale=Math.min(1,2400/Math.max(sw,sh)),W=Math.round(sw*scale),H=Math.round(sh*scale);
+  c.width=W;c.height=H;document.getElementById("stageBox").style.aspectRatio=W+"/"+H;
+  ctx.drawImage(img,sx,sy,sw,sh,0,0,W,H);renderOverlay(ctx,W,H);
+  document.getElementById("vid").style.display="none";document.getElementById("hudCvs").style.display="none";c.style.display="block";
+  document.getElementById("camRow").style.display="none";document.getElementById("resRow").style.display="flex";
 }
 
 async function toggleCam(){
   const v=document.getElementById("vid"),btn=document.getElementById("camToggleBtn");
-  if(camOn){
-    if(stream)stream.getTracks().forEach(t=>t.stop());
-    camOn=false;v.style.display="none";btn.textContent="📷 Live Cam";refreshStage();return;
-  }
-  try{
-    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment",width:{ideal:1920},height:{ideal:1080}},audio:false});
-    v.srcObject=stream;v.style.display="block";camOn=true;
-    btn.textContent="⏹️ Stop Cam";refreshStage();
-  }catch(e){alert("Camera permission denied. You can use Pick Photo.");}
+  if(camOn){if(stream)stream.getTracks().forEach(t=>t.stop());camOn=false;v.style.display="none";btn.textContent="📷 Live Cam";refreshStage();return;}
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment",width:{ideal:1920},height:{ideal:1080}},audio:false});v.srcObject=stream;v.style.display="block";camOn=true;btn.textContent="⏹️ Stop Cam";refreshStage();}catch(e){alert("Camera denied.");}
 }
 
-function snap(){
-  if(!liveW){alert("Please wait for live weather sync first.");return;}
-  const v=document.getElementById("vid");
-  if(!camOn||!v.videoWidth){alert("Tap Live Cam first, or use Pick Photo.");return;}
-  const tmp=document.createElement("canvas");
-  tmp.width=v.videoWidth;tmp.height=v.videoHeight;
-  tmp.getContext("2d").drawImage(v,0,0);
-  const im=new Image();
-  im.onload=()=>{curImg=im;composePhoto(im);};
-  im.src=tmp.toDataURL("image/jpeg",0.95);
-}
+function snap(){if(!liveW){alert("Wait for weather sync.");return;}const v=document.getElementById("vid");if(!camOn||!v.videoWidth){alert("Tap Live Cam first.");return;}const t=document.createElement("canvas");t.width=v.videoWidth;t.height=v.videoHeight;t.getContext("2d").drawImage(v,0,0);const im=new Image();im.onload=()=>{curImg=im;composePhoto(im);};im.src=t.toDataURL("image/jpeg",.95);}
+function pickFile(e){const f=e.target.files[0];if(!f)return;if(!liveW){alert("Syncing weather...");return;}const r=new FileReader();r.onload=ev=>{const im=new Image();im.onload=()=>{curImg=im;composePhoto(im);};im.src=ev.target.result;};r.readAsDataURL(f);}
+function resetView(){curImg=null;document.getElementById("stageBox").style.aspectRatio="16/9";document.getElementById("resCvs").style.display="none";document.getElementById("hudCvs").style.display="block";if(camOn)document.getElementById("vid").style.display="block";document.getElementById("camRow").style.display="flex";document.getElementById("resRow").style.display="none";refreshStage();}
+function saveImg(){const c=document.getElementById("resCvs");c.toBlob(async b=>{const fn="BrightWeather_"+(liveW?liveW.city:"Photo")+"_"+Date.now()+".jpg",fl=new File([b],fn,{type:"image/jpeg"});if(navigator.canShare&&navigator.canShare({files:[fl]})){try{await navigator.share({files:[fl],title:"Bright Weather"});return;}catch(e){if(e.name==="AbortError")return;}}const u=URL.createObjectURL(b);window.open(u,"_blank");},"image/jpeg",.95);}
 
-function pickFile(e){
-  const f=e.target.files[0];if(!f)return;
-  if(!liveW){alert("Still syncing live weather, try again in 2 seconds.");return;}
-  const r=new FileReader();
-  r.onload=ev=>{const im=new Image();im.onload=()=>{curImg=im;composePhoto(im);};im.src=ev.target.result;};
-  r.readAsDataURL(f);
-}
+refreshStage();
+fetchLiveWeather(cfg.lat,cfg.lon,cfg.name);
+setInterval(refreshStage,30000);
+</script>
+</body>
+</html>
 
-function resetView(){
-  curImg=null;
-  document.getElementById("stageBox").style.aspectRatio="16/9";
-  document.getElementById("resCvs").style.display="none";
-  document.getElementById("hudCvs").style.display="block";
-  if(camOn)document.getElementById("vid").style.display="block";
-  document.getElementById("camRow").style.display="flex";
-  document.getElementById("resRow").style.display="none";
-  refreshStage();
-}
-
-function saveImg(){
-  const c=document.getElementById("resCvs");
-
-  
