@@ -135,14 +135,16 @@ async function fetchLiveWeather(lat,lon,explicitName){
     let rawName=explicitName;
     if(!rawName){
       try{
-        const geoUrl="https://nominatim."+"openstreetmap.org/reverse?format=json&lat="+lat+"&lon="+lon+"&accept-language=en&_="+Date.now();
+                const geoUrl="ht"+"tps://nominatim.openstreetmap.org/reverse?format=json&lat="+lat+"&lon="+lon+"&accept-language=en&_="+Date.now();
+
         const gr=await fetch(geoUrl);
         const gd=await gr.json(),ad=gd.address||{};
         rawName=ad.city||ad.town||ad.state||ad.county||"Local";
       }catch(e){rawName="Local";}
     }
     const cleanCity=formatCityName(rawName);
-    const wUrl="https://api."+"https://open-meteo.com"+lat+"&longitude="+lon+"&current=temperature_2m,is_day,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=6&_="+Date.now();
+        const wUrl="ht"+"tps://https://open-meteo.com"+lat+"&longitude="+lon+"&current=temperature_2m,is_day,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=6&_="+Date.now();
+
     const wr=await fetch(wUrl,{cache:"no-store"});
     const wd=await wr.json();
     const days=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
@@ -207,7 +209,8 @@ async function searchCity(){
   const cb=document.getElementById("cityBtn");
   cb.textContent="⏳ Searching...";
   try{
-    const sUrl="https://geocoding-api."+"https://open-meteo.com"+encodeURIComponent(q)+"&count=1&language=en&format=json&_="+Date.now();
+        const sUrl="ht"+"tps://https://open-meteo.com"+encodeURIComponent(q)+"&count=1&language=en&format=json&_="+Date.now();
+
     const r=await fetch(sUrl);
     const d=await r.json();
     if(!d.results||!d.results.length){alert("City not found: "+q);cb.textContent=liveW?"✏️ "+liveW.city+" · "+fmtTemp(liveW.tempC)+"°":"✏️ Select City";return;}
